@@ -1,0 +1,16 @@
+# 编译产物
+*.o
+*.obj
+*.exe
+a.out
+
+# 编辑器
+.vscode/
+.idea/
+
+# 临时文件
+*.tmp
+*.log
+
+# Word 打开时留下的锁文件
+~$*
