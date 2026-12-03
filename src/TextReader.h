@@ -23,13 +23,25 @@ public:
     // 把一行切成单词，追加到 words 后面
     void splitLine(const std::string& line, std::vector<std::string>& words);
 
+    // 切出来之后再验一遍，不合规的返回空串表示丢掉
+    static std::string filterWord(const std::string& raw);
+
     int getLineCount() const { return m_lineCount; }
+    int getSkippedLineCount() const { return m_skippedLineCount; }
+    int getWordCount() const { return m_wordCount; }
+
+    // 每次切完词手动加一下，用来核对总词数
+    void addWordCount(int n) { m_wordCount += n; }
+    void addSkippedLine() { m_skippedLineCount++; }
+
     bool isOpen() const { return m_opened; }
 
 private:
     std::ifstream m_file;
     std::string m_fileName;
     int m_lineCount;
+    int m_skippedLineCount;
+    int m_wordCount;
     bool m_opened;
 };
 
