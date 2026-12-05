@@ -4,6 +4,7 @@
 
 #include "TextReader.h"
 #include "WordCounter.h"
+#include "WordStat.h"
 
 int main()
 {
@@ -32,11 +33,12 @@ int main()
     }
     reader.close();
 
+    WordStat stat(counter);
+
     std::cout << "总词数 " << counter.totalWords() << "，不同的词 "
-              << counter.size() << " 个\n";
+              << stat.size() << " 个\n";
 
-    std::vector<WordItem> items = counter.getItems();
-
+    std::vector<WordItem>& items = stat.editableItems();
     for (std::size_t i = 0; i + 1 < items.size(); i++)
     {
         for (std::size_t j = 0; j + 1 < items.size() - i; j++)
@@ -54,6 +56,19 @@ int main()
     for (std::size_t i = 0; i < items.size() && i < 10; i++)
     {
         std::cout << items[i].word << ' ' << items[i].count << '\n';
+    }
+
+    std::cout << '\n';
+    std::string word;
+    while (true)
+    {
+        std::cout << "查个词，输 q 结束: ";
+        std::cin >> word;
+        if (word == "q")
+        {
+            break;
+        }
+        std::cout << word << " 出现了 " << stat[word] << " 次\n";
     }
 
     return 0;
