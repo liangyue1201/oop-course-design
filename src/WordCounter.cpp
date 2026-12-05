@@ -2,44 +2,25 @@
 
 WordCounter::WordCounter()
 {
-    m_head = 0;
-    m_tail = 0;
-    m_size = 0;
     m_totalWords = 0;
-}
-
-WordCounter::~WordCounter()
-{
-    clear();
 }
 
 void WordCounter::clear()
 {
-    WordNode* p = m_head;
-    while (p != 0)
-    {
-        WordNode* next = p->next;
-        delete p;
-        p = next;
-    }
-    m_head = 0;
-    m_tail = 0;
-    m_size = 0;
+    m_items.clear();
     m_totalWords = 0;
 }
 
-WordNode* WordCounter::find(const std::string& word)
+int WordCounter::find(const std::string& word) const
 {
-    WordNode* p = m_head;
-    while (p != 0)
+    for (std::size_t i = 0; i < m_items.size(); i++)
     {
-        if (p->item.word == word)
+        if (m_items[i].word == word)
         {
-            return p;
+            return (int)i;
         }
-        p = p->next;
     }
-    return 0;
+    return -1;
 }
 
 void WordCounter::insert(const std::string& word)
@@ -51,37 +32,25 @@ void WordCounter::insert(const std::string& word)
 
     m_totalWords++;
 
-    WordNode* node = find(word);
-    if (node != 0)
+    int index = find(word);
+    if (index >= 0)
     {
-        node->item.count++;
+        m_items[index].count++;
         return;
     }
 
-    WordNode* fresh = new WordNode;
-    fresh->item.word = word;
-    fresh->item.count = 1;
-    fresh->next = 0;
-
-    if (m_tail == 0)
-    {
-        m_head = fresh;
-        m_tail = fresh;
-    }
-    else
-    {
-        m_tail->next = fresh;
-        m_tail = fresh;
-    }
-    m_size++;
+    WordItem item;
+    item.word = word;
+    item.count = 1;
+    m_items.push_back(item);
 }
 
-int WordCounter::count(const std::string& word)
+int WordCounter::count(const std::string& word) const
 {
-    WordNode* node = find(word);
-    if (node == 0)
+    int index = find(word);
+    if (index < 0)
     {
         return 0;
     }
-    return node->item.count;
+    return m_items[index].count;
 }

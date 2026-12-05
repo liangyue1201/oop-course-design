@@ -35,12 +35,7 @@ int main()
     std::cout << "总词数 " << counter.totalWords() << "，不同的词 "
               << counter.size() << " 个\n";
 
-    // 链表里没有下标的说法，先倒进数组再排，反正只是看看结果
-    std::vector<WordItem> items;
-    for (WordNode* p = counter.head(); p != 0; p = p->next)
-    {
-        items.push_back(p->item);
-    }
+    std::vector<WordItem> items = counter.getItems();
 
     for (std::size_t i = 0; i + 1 < items.size(); i++)
     {
