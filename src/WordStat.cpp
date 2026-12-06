@@ -1,5 +1,10 @@
 #include "WordStat.h"
 
+bool operator<(const WordItem& a, const WordItem& b)
+{
+    return a.count < b.count;
+}
+
 WordStat::WordStat()
 {
     m_totalWords = 0;
@@ -38,4 +43,19 @@ int WordStat::operator[](const std::string& word) const
 const WordItem& WordStat::operator[](int index) const
 {
     return m_items[index];
+}
+
+bool WordStat::operator<(const WordStat& other) const
+{
+    return m_items.size() < other.m_items.size();
+}
+
+std::ostream& operator<<(std::ostream& os, const WordStat& stat)
+{
+    const std::vector<WordItem>& items = stat.getItems();
+    for (std::size_t i = 0; i < items.size(); i++)
+    {
+        os << items[i].word << ' ' << items[i].count << '\n';
+    }
+    return os;
 }

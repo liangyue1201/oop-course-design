@@ -5,9 +5,13 @@
 #include <vector>
 #include "WordCounter.h"
 
+// 两个词条按频次比大小，返回 true 表示 a 的频次比 b 小。
+// 参数用 const 引用是因为传值要整个拷贝一遍字符串，白花时间；
+// 返回值用 bool 是因为比较的结果只有真和假。
+bool operator<(const WordItem& a, const WordItem& b);
+
 // 统计结果。WordCounter 收完词之后，把表整个拷一份进来，
 // 以后排序、输出都在这个副本上做，原始的表不动。
-// 这样统计结果只读，不会被排序弄乱。
 class WordStat
 {
 public:
@@ -23,10 +27,15 @@ public:
     // 按位置取第 i 个词条
     const WordItem& operator[](int index) const;
 
+    // 两个结果集比大小，词条多的算大
+    bool operator<(const WordStat& other) const;
+
+    // 输出全部词条，一行一个，格式是词 空格 次数
+    friend std::ostream& operator<<(std::ostream& os, const WordStat& stat);
+
     int size() const { return (int)m_items.size(); }
     const std::vector<WordItem>& getItems() const { return m_items; }
 
-    // 排序要在结果上做，所以这里开一个口子给 Sorter 用
     std::vector<WordItem>& editableItems() { return m_items; }
 
 private:

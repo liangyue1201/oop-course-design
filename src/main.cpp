@@ -43,7 +43,7 @@ int main()
     {
         for (std::size_t j = 0; j + 1 < items.size() - i; j++)
         {
-            if (items[j].count < items[j + 1].count)
+            if (items[j] < items[j + 1])
             {
                 WordItem t = items[j];
                 items[j] = items[j + 1];
@@ -52,24 +52,16 @@ int main()
         }
     }
 
-    std::cout << "前 10 个：\n";
-    for (std::size_t i = 0; i < items.size() && i < 10; i++)
+    // 整张表两千多条，直接输出刷屏，先拼一个只有前 10 条的小表试试运算符
+    WordStat top;
+    for (int i = 0; i < 10 && i < stat.size(); i++)
     {
-        std::cout << items[i].word << ' ' << items[i].count << '\n';
+        top.editableItems().push_back(stat[i]);
     }
+    std::cout << top;
 
-    std::cout << '\n';
-    std::string word;
-    while (true)
-    {
-        std::cout << "查个词，输 q 结束: ";
-        std::cin >> word;
-        if (word == "q")
-        {
-            break;
-        }
-        std::cout << word << " 出现了 " << stat[word] << " 次\n";
-    }
+    WordStat empty;
+    std::cout << "空表比大小: " << (empty < stat) << '\n';
 
     return 0;
 }
