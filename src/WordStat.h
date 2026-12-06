@@ -1,6 +1,7 @@
 #ifndef WORDSTAT_H
 #define WORDSTAT_H
 
+#include <iostream>
 #include <string>
 #include <vector>
 #include "WordCounter.h"
