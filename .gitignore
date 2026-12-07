@@ -8,6 +8,9 @@ a.out
 .vscode/
 .idea/
 
+# 程序输出
+result.txt
+
 # 临时文件
 *.tmp
 *.log
