@@ -14,6 +14,13 @@ public:
 
     // 按字母顺序排
     static void sortByWord(std::vector<WordItem>& items);
+
+    // 记一下一共比较了多少次，写报告要用
+    static long long getCompareCount() { return s_compareCount; }
+    static void resetCompareCount() { s_compareCount = 0; }
+
+private:
+    static long long s_compareCount;
 };
 
 #endif
