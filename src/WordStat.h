@@ -39,9 +39,15 @@ public:
 
     std::vector<WordItem>& editableItems() { return m_items; }
 
+    // 三项统计
+    int totalWords() const { return m_totalWords; }
+    int distinctWords() const { return (int)m_items.size(); }
+    double averageLength() const;
+
 private:
     std::vector<WordItem> m_items;
     int m_totalWords;
+    long long m_totalLetters;   // 所有词的字母数加起来，算平均词长要用
 };
 
 #endif

@@ -29,6 +29,8 @@ int main()
         std::cout << "3 按频次输出前 N 个词\n";
         std::cout << "4 查一个词出现了几次\n";
         std::cout << "5 按字母顺序输出前 N 个词\n";
+        std::cout << "6 画词频柱状图\n";
+        std::cout << "7 统计信息\n";
         std::cout << "0 退出\n";
         std::cout << "请选择: ";
         std::cin >> choice;
@@ -167,6 +169,42 @@ int main()
                 std::cout << std::left << std::setw(18) << temp[i].word;
                 std::cout << std::right << std::setw(6) << temp[i].count << '\n';
             }
+        }
+        else if (choice == 6)
+        {
+            if (!loaded)
+            {
+                std::cout << "还没有统计数据，先读一个文件\n";
+                continue;
+            }
+
+            // 最高的一根柱子固定 50 个字符宽，别的按比例缩
+            int maxCount = stat[0].count;
+            std::cout << "频次分布\n";
+            for (int i = 0; i < 10 && i < stat.size(); i++)
+            {
+                int len = stat[i].count * 50 / maxCount;
+                std::cout << std::left << std::setw(14) << stat[i].word << '|';
+                for (int k = 0; k < len; k++)
+                {
+                    std::cout << '#';
+                }
+                std::cout << ' ' << stat[i].count << '\n';
+            }
+        }
+        else if (choice == 7)
+        {
+            if (!loaded)
+            {
+                std::cout << "还没有统计数据，先读一个文件\n";
+                continue;
+            }
+            std::cout << "总词数      " << stat.totalWords() << '\n';
+            std::cout << "不重复词数  " << stat.distinctWords() << '\n';
+            std::cout << "平均词长    " << std::fixed << std::setprecision(2)
+                      << stat.averageLength() << '\n';
+            std::cout << "读过行数    " << reader.getLineCount() << '\n';
+            std::cout << "跳过空行    " << reader.getSkippedLineCount() << '\n';
         }
         else
         {

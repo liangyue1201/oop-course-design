@@ -8,11 +8,13 @@ bool operator<(const WordItem& a, const WordItem& b)
 WordStat::WordStat()
 {
     m_totalWords = 0;
+    m_totalLetters = 0;
 }
 
 WordStat::WordStat(const WordCounter& counter)
 {
     m_totalWords = 0;
+    m_totalLetters = 0;
     load(counter);
 }
 
@@ -20,12 +22,27 @@ void WordStat::load(const WordCounter& counter)
 {
     m_items = counter.getItems();
     m_totalWords = counter.totalWords();
+
+    m_totalLetters = 0;
+    for (std::size_t i = 0; i < m_items.size(); i++)
+    {
+        // 词长按字母数算，撇号不算在内
+        for (std::size_t k = 0; k < m_items[i].word.size(); k++)
+        {
+            char c = m_items[i].word[k];
+            if (c != '\'')
+            {
+                m_totalLetters += 1LL * m_items[i].count;
+            }
+        }
+    }
 }
 
 void WordStat::clear()
 {
     m_items.clear();
     m_totalWords = 0;
+    m_totalLetters = 0;
 }
 
 int WordStat::operator[](const std::string& word) const
@@ -48,6 +65,15 @@ const WordItem& WordStat::operator[](int index) const
 bool WordStat::operator<(const WordStat& other) const
 {
     return m_items.size() < other.m_items.size();
+}
+
+double WordStat::averageLength() const
+{
+    if (m_totalWords == 0)
+    {
+        return 0.0;
+    }
+    return (double)m_totalLetters / (double)m_totalWords;
 }
 
 std::ostream& operator<<(std::ostream& os, const WordStat& stat)
