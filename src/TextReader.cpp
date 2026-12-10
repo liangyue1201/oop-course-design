@@ -75,7 +75,8 @@ void TextReader::splitLine(const std::string& line, std::vector<std::string>& wo
     std::string current;
     current.reserve(32);
 
-    for (std::size_t i = 0; i < line.size(); i++)
+    std::size_t i = 0;
+    while (i < line.size())
     {
         // 这里一定要先转成 unsigned char，char 是有符号的，
         // 碰上非 ascii 字符会变成负数，直接传给 isalpha 是错的
@@ -85,13 +86,45 @@ void TextReader::splitLine(const std::string& line, std::vector<std::string>& wo
         {
             // 统一转小写，The 和 the 得算同一个词
             current += (char)std::tolower(ch);
+            i++;
+            continue;
         }
+
+        // 单引号和 ` 号：只有夹在两个字母中间才算词的组成部分，比如 don't
+        if (ch == '\'' || ch == '`')
+        {
+            if (!current.empty() && i + 1 < line.size() &&
+                std::isalpha((unsigned char)line[i + 1]))
+            {
+                current += '\'';
+                i++;
+                continue;
+            }
+        }
+
+        // 右弯引号在 utf-8 里是 E2 80 99 三个字节，跟单引号一个意思
+        if (ch == 0xE2 && i + 2 < line.size() &&
+            (unsigned char)line[i + 1] == 0x80 &&
+            (unsigned char)line[i + 2] == 0x99)
+        {
+            if (!current.empty() && i + 3 < line.size() &&
+                std::isalpha((unsigned char)line[i + 3]))
+            {
+                current += '\'';
+                i += 3;
+                continue;
+            }
+            i += 3;
+            continue;
+        }
+
         // 其余字符一律当分隔符，一个词到这里就结束了
-        else if (!current.empty())
+        if (!current.empty())
         {
             words.push_back(current);
             current.clear();
         }
+        i++;
     }
 
     if (!current.empty())
