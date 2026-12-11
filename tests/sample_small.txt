@@ -1,0 +1,5 @@
+The cat sat on the mat.
+The dog sat on the log.
+A cat and a dog.
+
+Don't ask why, the cat won't answer.

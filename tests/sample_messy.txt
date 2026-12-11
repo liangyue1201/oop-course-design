@@ -1,0 +1,10 @@
+Line one has some text.
+	Tab	separated	words	here.
+
+1990 and 2024 are numbers.
+http://example.com/page?x=1
+  leading spaces and trailing spaces  
+DON'T SHOUT. Don't shout.
+a-b "quoted" 'single' “curly” ‘curly’ …ellipsis…
+VeryLongWordAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+cafe naive
