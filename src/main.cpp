@@ -178,8 +178,19 @@ int main()
                 continue;
             }
 
+            if (stat.size() == 0)
+            {
+                std::cout << "一个词都没统计到，画不了柱子\n";
+                continue;
+            }
+
             // 最高的一根柱子固定 50 个字符宽，别的按比例缩
             int maxCount = stat[0].count;
+            if (maxCount == 0)
+            {
+                std::cout << "最高频次是 0，画不了柱子\n";
+                continue;
+            }
             std::cout << "频次分布\n";
             for (int i = 0; i < 10 && i < stat.size(); i++)
             {
