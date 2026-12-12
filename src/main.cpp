@@ -10,11 +10,102 @@
 #include "WordCounter.h"
 #include "WordStat.h"
 
+// 这个程序读一个英文文本，统计每个词出现多少次，
+// 然后按频次或者按字母排出来看。
+
+// 输出前 n 个词，n 不传就是 10
+void printTopWords(const WordStat& stat, int n = 10)
+{
+    if (stat.size() == 0)
+    {
+        std::cout << "一个词都没统计到，没东西可排\n";
+        return;
+    }
+    if (n > stat.size())
+    {
+        n = stat.size();
+    }
+
+    std::cout << "序号  单词                次数\n";
+    std::cout << "--------------------------------\n";
+    for (int i = 0; i < n; i++)
+    {
+        std::cout << std::setw(3) << i + 1 << "   ";
+        std::cout << std::left << std::setw(18) << stat[i].word;
+        std::cout << std::right << std::setw(6) << stat[i].count << '\n';
+    }
+}
+
+// 画柱子，最长的一根固定 50 个字符，别的按比例缩
+void drawBarChart(const WordStat& stat, int n = 10)
+{
+    if (stat.size() == 0)
+    {
+        std::cout << "一个词都没统计到，画不了柱子\n";
+        return;
+    }
+    if (n > stat.size())
+    {
+        n = stat.size();
+    }
+
+    int maxCount = stat[0].count;
+    if (maxCount == 0)
+    {
+        std::cout << "最高频次是 0，画不了柱子\n";
+        return;
+    }
+
+    std::cout << "频次分布\n";
+    for (int i = 0; i < n; i++)
+    {
+        int len = stat[i].count * 50 / maxCount;
+        if (len < 1)
+        {
+            len = 1;
+        }
+        std::cout << std::left << std::setw(14) << stat[i].word << '|';
+        for (int k = 0; k < len; k++)
+        {
+            std::cout << '#';
+        }
+        std::cout << ' ' << stat[i].count << '\n';
+    }
+}
+
+// 把全部词频写到文件里，一行一个
+bool saveToFile(const WordStat& stat, const std::string& fileName)
+{
+    std::ofstream out(fileName.c_str());
+    if (!out.is_open())
+    {
+        return false;
+    }
+    out << "word\tcount\n";
+    for (int i = 0; i < stat.size(); i++)
+    {
+        out << stat[i].word << '\t' << stat[i].count << '\n';
+    }
+    out.close();
+    return true;
+}
+
+void printInfo(const WordStat& stat, const TextReader& reader)
+{
+    std::cout << "总词数      " << stat.totalWords() << '\n';
+    std::cout << "不重复词数  " << stat.distinctWords() << '\n';
+    std::cout << "平均词长    " << std::fixed << std::setprecision(2)
+              << stat.averageLength() << '\n';
+    std::cout << "读过行数    " << reader.getLineCount() << '\n';
+    std::cout << "跳过空行    " << reader.getSkippedLineCount() << '\n';
+}
+
 int main()
 {
     TextReader reader;
     WordCounter counter;
     WordStat stat;
+    std::string currentFile;
     bool loaded = false;
 
     std::cout << "英文文本词频统计\n";
@@ -34,6 +125,14 @@ int main()
         std::cout << "0 退出\n";
         std::cout << "请选择: ";
         std::cin >> choice;
+
+        if (std::cin.fail())
+        {
+            std::cin.clear();
+            std::cin.ignore(1024, '\n');
+            std::cout << "输入的不是数字\n";
+            continue;
+        }
 
         if (choice == 0)
         {
@@ -57,28 +156,34 @@ int main()
 
             std::vector<std::string> words;
             std::string line;
+            int skipped = 0;
             while (reader.readLine(line))
             {
                 words.clear();
                 reader.splitLine(line, words);
+
                 if (words.empty())
                 {
+                    skipped++;
                     reader.addSkippedLine();
                     continue;
                 }
+
                 for (std::size_t i = 0; i < words.size(); i++)
                 {
                     std::string w = TextReader::filterWord(words[i]);
-                    if (!w.empty())
+                    if (w.empty())
                     {
-                        counter.insert(w);
+                        continue;
                     }
+                    counter.insert(w);
                 }
                 reader.addWordCount((int)words.size());
             }
             reader.close();
 
             stat.load(counter);
+            currentFile = fileName;
             loaded = true;
 
             Sorter::resetCompareCount();
@@ -86,7 +191,8 @@ int main()
             Sorter::sortByFreq(temp);
             stat.editableItems() = temp;
 
-            std::cout << "读完了，共 " << stat.size() << " 个不同的词\n";
+            std::cout << "读完了，共 " << stat.distinctWords() << " 个不同的词，"
+                      << "空的或者切不出词的行有 " << skipped << " 行\n";
         }
         else if (choice == 2)
         {
@@ -95,42 +201,18 @@ int main()
                 std::cout << "还没有统计数据，先读一个文件\n";
                 continue;
             }
-            std::ofstream out("result.txt");
-            if (!out.is_open())
+            if (saveToFile(stat, "result.txt"))
+            {
+                std::cout << "已经写到 result.txt\n";
+            }
+            else
             {
                 std::cout << "写文件失败\n";
-                continue;
             }
-            out << "word\tcount\n";
-            for (int i = 0; i < stat.size(); i++)
-            {
-                out << stat[i].word << '\t' << stat[i].count << '\n';
-            }
-            out.close();
-            std::cout << "已经写到 result.txt\n";
         }
         else if (choice == 3)
         {
-            if (!loaded)
-            {
-                std::cout << "还没有统计数据，先读一个文件\n";
-                continue;
-            }
-            int n = 10;
-            std::cout << "要看前几个: ";
-            std::cin >> n;
-            if (n > stat.size())
-            {
-                n = stat.size();
-            }
-            std::cout << "序号  单词                次数\n";
-            std::cout << "--------------------------------\n";
-            for (int i = 0; i < n; i++)
-            {
-                std::cout << std::setw(3) << i + 1 << "   ";
-                std::cout << std::left << std::setw(18) << stat[i].word;
-                std::cout << std::right << std::setw(6) << stat[i].count << '\n';
-            }
+            printTopWords(stat);
         }
         else if (choice == 4)
         {
@@ -151,18 +233,16 @@ int main()
                 std::cout << "还没有统计数据，先读一个文件\n";
                 continue;
             }
-            int n = 10;
-            std::cout << "要看前几个: ";
-            std::cin >> n;
-
             std::vector<WordItem> temp = stat.getItems();
             Sorter::sortByWord(temp);
+            std::cout << "按字母排的前 10 个\n";
+            std::cout << "序号  单词                次数\n";
+            std::cout << "--------------------------------\n";
+            int n = 10;
             if (n > (int)temp.size())
             {
                 n = (int)temp.size();
             }
-            std::cout << "序号  单词                次数\n";
-            std::cout << "--------------------------------\n";
             for (int i = 0; i < n; i++)
             {
                 std::cout << std::setw(3) << i + 1 << "   ";
@@ -172,36 +252,7 @@ int main()
         }
         else if (choice == 6)
         {
-            if (!loaded)
-            {
-                std::cout << "还没有统计数据，先读一个文件\n";
-                continue;
-            }
-
-            if (stat.size() == 0)
-            {
-                std::cout << "一个词都没统计到，画不了柱子\n";
-                continue;
-            }
-
-            // 最高的一根柱子固定 50 个字符宽，别的按比例缩
-            int maxCount = stat[0].count;
-            if (maxCount == 0)
-            {
-                std::cout << "最高频次是 0，画不了柱子\n";
-                continue;
-            }
-            std::cout << "频次分布\n";
-            for (int i = 0; i < 10 && i < stat.size(); i++)
-            {
-                int len = stat[i].count * 50 / maxCount;
-                std::cout << std::left << std::setw(14) << stat[i].word << '|';
-                for (int k = 0; k < len; k++)
-                {
-                    std::cout << '#';
-                }
-                std::cout << ' ' << stat[i].count << '\n';
-            }
+            drawBarChart(stat);
         }
         else if (choice == 7)
         {
@@ -210,12 +261,7 @@ int main()
                 std::cout << "还没有统计数据，先读一个文件\n";
                 continue;
             }
-            std::cout << "总词数      " << stat.totalWords() << '\n';
-            std::cout << "不重复词数  " << stat.distinctWords() << '\n';
-            std::cout << "平均词长    " << std::fixed << std::setprecision(2)
-                      << stat.averageLength() << '\n';
-            std::cout << "读过行数    " << reader.getLineCount() << '\n';
-            std::cout << "跳过空行    " << reader.getSkippedLineCount() << '\n';
+            printInfo(stat, reader);
         }
         else
         {
