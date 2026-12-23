@@ -2,6 +2,8 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <limits>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -73,6 +75,39 @@ void drawBarChart(const WordStat& stat, int n = 10)
     }
 }
 
+// 问用户要显示前多少条。直接回车用默认值 10，输入不合法就重新问。
+int readTopN()
+{
+    const int defaultN = 10;
+    std::string line;
+    for (;;)
+    {
+        std::cout << "要显示前多少个？（直接回车默认 " << defaultN << "）: ";
+        if (!std::getline(std::cin, line))
+        {
+            return defaultN;
+        }
+
+        std::size_t begin = line.find_first_not_of(" \t\r");
+        if (begin == std::string::npos)
+        {
+            return defaultN;
+        }
+        std::size_t end = line.find_last_not_of(" \t\r");
+        std::string token = line.substr(begin, end - begin + 1);
+
+        std::istringstream iss(token);
+        long long value = 0;
+        char extra = 0;
+        if ((iss >> value) && !(iss >> extra) && value > 0 &&
+            value <= std::numeric_limits<int>::max())
+        {
+            return (int)value;
+        }
+        std::cout << "请输入正整数（直接回车使用默认 10）\n";
+    }
+}
+
 // 把全部词频写到文件里，一行一个
 bool saveToFile(const WordStat& stat, const std::string& fileName)
 {
@@ -133,6 +168,7 @@ int main()
             std::cout << "输入的不是数字\n";
             continue;
         }
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 
         if (choice == 0)
         {
@@ -162,13 +198,7 @@ int main()
                 words.clear();
                 reader.splitLine(line, words);
 
-                if (words.empty())
-                {
-                    skipped++;
-                    reader.addSkippedLine();
-                    continue;
-                }
-
+                bool added = false;
                 for (std::size_t i = 0; i < words.size(); i++)
                 {
                     std::string w = TextReader::filterWord(words[i]);
@@ -177,8 +207,14 @@ int main()
                         continue;
                     }
                     counter.insert(w);
+                    reader.addWordCount(1);
+                    added = true;
                 }
-                reader.addWordCount((int)words.size());
+                if (!added)
+                {
+                    skipped++;
+                    reader.addSkippedLine();
+                }
             }
             reader.close();
 
@@ -212,7 +248,12 @@ int main()
         }
         else if (choice == 3)
         {
-            printTopWords(stat);
+            if (!loaded)
+            {
+                std::cout << "还没有统计数据，先读一个文件\n";
+                continue;
+            }
+            printTopWords(stat, readTopN());
         }
         else if (choice == 4)
         {
@@ -235,14 +276,14 @@ int main()
             }
             std::vector<WordItem> temp = stat.getItems();
             Sorter::sortByWord(temp);
-            std::cout << "按字母排的前 10 个\n";
-            std::cout << "序号  单词                次数\n";
-            std::cout << "--------------------------------\n";
-            int n = 10;
+            int n = readTopN();
             if (n > (int)temp.size())
             {
                 n = (int)temp.size();
             }
+            std::cout << "按字母排的前 " << n << " 个\n";
+            std::cout << "序号  单词                次数\n";
+            std::cout << "--------------------------------\n";
             for (int i = 0; i < n; i++)
             {
                 std::cout << std::setw(3) << i + 1 << "   ";
@@ -252,7 +293,12 @@ int main()
         }
         else if (choice == 6)
         {
-            drawBarChart(stat);
+            if (!loaded)
+            {
+                std::cout << "还没有统计数据，先读一个文件\n";
+                continue;
+            }
+            drawBarChart(stat, readTopN());
         }
         else if (choice == 7)
         {

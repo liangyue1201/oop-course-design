@@ -1,4 +1,5 @@
 #include "Sorter.h"
+#include "WordStat.h"
 
 long long Sorter::s_compareCount = 0;
 
@@ -12,15 +13,10 @@ void Sorter::sortByFreq(std::vector<WordItem>& items)
         {
             s_compareCount++;
 
-            // 频次低的往后冒。频次一样的时候按字母排，
-            // 不然每次跑出来的顺序都不一样，没法对比
-            bool needSwap = false;
-            if (items[j].count < items[j + 1].count)
-            {
-                needSwap = true;
-            }
-            else if (items[j].count == items[j + 1].count &&
-                     items[j].word > items[j + 1].word)
+            // 频次低的往后冒；频次一样时按字母排，结果才稳定可重复
+            bool needSwap = items[j] < items[j + 1];
+            if (items[j].count == items[j + 1].count &&
+                items[j].word > items[j + 1].word)
             {
                 needSwap = true;
             }

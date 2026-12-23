@@ -154,7 +154,7 @@ std::string TextReader::filterWord(const std::string& raw)
         return std::string();
     }
 
-    // 超过 40 个字母的不是词，一般是编码坏了拼起来的一大串
+    // 超过 40 个字符（含撇号）的不是词，一般是编码坏了拼起来的一大串
     if (raw.size() > 40)
     {
         return std::string();

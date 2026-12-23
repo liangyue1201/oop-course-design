@@ -30,7 +30,7 @@ public:
     int getSkippedLineCount() const { return m_skippedLineCount; }
     int getWordCount() const { return m_wordCount; }
 
-    // 每次切完词手动加一下，用来核对总词数
+    // 每收下一个有效词手动加一下，用来核对总词数
     void addWordCount(int n) { m_wordCount += n; }
     void addSkippedLine() { m_skippedLineCount++; }
 
