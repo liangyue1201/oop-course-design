@@ -1,4 +1,5 @@
 #include "WordStat.h"
+#include "Sorter.h"
 
 bool operator<(const WordItem& a, const WordItem& b)
 {
@@ -43,6 +44,12 @@ void WordStat::clear()
     m_items.clear();
     m_totalWords = 0;
     m_totalLetters = 0;
+}
+
+// [AI辅助] 用途：通过 Sorter::sortByFreq 操作副本，不再暴露可变数组。
+void WordStat::sortByFrequency()
+{
+    Sorter::sortByFreq(m_items);
 }
 
 int WordStat::operator[](const std::string& word) const

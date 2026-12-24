@@ -9,10 +9,10 @@
 class Sorter
 {
 public:
-    // 按频次从高到低排，频次一样的话按字母排
+    // 按频次从高到低排（带提前退出的冒泡），频次一样的话按字母排
     static void sortByFreq(std::vector<WordItem>& items);
 
-    // 按字母顺序排
+    // 按字母顺序排（插入排序）
     static void sortByWord(std::vector<WordItem>& items);
 
     // 记一下一共比较了多少次，写报告要用

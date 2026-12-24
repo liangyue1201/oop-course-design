@@ -1,4 +1,6 @@
 #include <chrono>
+#include <cctype>
+#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -12,8 +14,103 @@
 #include "WordCounter.h"
 #include "WordStat.h"
 
+// [AI辅助] 用途：parseInteger、normalizeQuery、pathKey、
+// sameFilePath、readTopN 以及 main 中的整行输入、EOF 处理和结果路径保护由 AI 协助修正。
 // 这个程序读一个英文文本，统计每个词出现多少次，
 // 然后按频次或者按字母排出来看。
+
+namespace
+{
+    std::string trim(const std::string& text)
+    {
+        std::size_t begin = text.find_first_not_of(" \t\r\n");
+        if (begin == std::string::npos)
+        {
+            return std::string();
+        }
+        std::size_t end = text.find_last_not_of(" \t\r\n");
+        return text.substr(begin, end - begin + 1);
+    }
+
+    // 整行必须恰好是一个整数，2abc、1.5、空行都不算。
+    bool parseInteger(const std::string& text, long long& value)
+    {
+        std::string token = trim(text);
+        if (token.empty())
+        {
+            return false;
+        }
+        std::istringstream iss(token);
+        long long parsed = 0;
+        char extra = 0;
+        if (!(iss >> parsed) || (iss >> extra))
+        {
+            return false;
+        }
+        value = parsed;
+        return true;
+    }
+
+    // 查询按与分词相同的规则归一化：去掉首尾空白、ASCII 转小写、
+    // 弯引号按撇号处理。其他字符保留，查不到时返回 0。
+    std::string normalizeQuery(const std::string& text)
+    {
+        std::string source = trim(text);
+        std::string result;
+        result.reserve(source.size());
+        for (std::size_t i = 0; i < source.size();)
+        {
+            unsigned char ch = (unsigned char)source[i];
+            if (ch < 0x80)
+            {
+                result += (char)std::tolower(ch);
+                i++;
+            }
+            else if (ch == 0xE2 && i + 2 < source.size() &&
+                     (unsigned char)source[i + 1] == 0x80 &&
+                     (unsigned char)source[i + 2] == 0x99)
+            {
+                result += '\'';
+                i += 3;
+            }
+            else
+            {
+                result += source[i];
+                i++;
+            }
+        }
+        return result;
+    }
+
+    std::string pathKey(const std::string& text)
+    {
+        std::error_code ec;
+        std::filesystem::path path = std::filesystem::absolute(text, ec);
+        if (ec)
+        {
+            path = std::filesystem::path(text);
+        }
+        std::string key = path.lexically_normal().string();
+#ifdef _WIN32
+        for (std::size_t i = 0; i < key.size(); i++)
+        {
+            key[i] = (char)std::tolower((unsigned char)key[i]);
+        }
+#endif
+        return key;
+    }
+
+    bool sameFilePath(const std::string& left, const std::string& right)
+    {
+        if (pathKey(left) == pathKey(right))
+        {
+            return true;
+        }
+        std::error_code ec;
+        bool equivalent = std::filesystem::equivalent(left, right, ec);
+        return !ec && equivalent;
+    }
+}
 
 // 输出前 n 个词，n 不传就是 10
 void printTopWords(const WordStat& stat, int n = 10)
@@ -76,7 +173,8 @@ void drawBarChart(const WordStat& stat, int n = 10)
 }
 
 // 问用户要显示前多少条。直接回车用默认值 10，输入不合法就重新问。
-int readTopN()
+// 读到 EOF 时返回 false，让主循环正常结束。
+bool readTopN(int& result)
 {
     const int defaultN = 10;
     std::string line;
@@ -85,24 +183,22 @@ int readTopN()
         std::cout << "要显示前多少个？（直接回车默认 " << defaultN << "）: ";
         if (!std::getline(std::cin, line))
         {
-            return defaultN;
+            return false;
         }
 
-        std::size_t begin = line.find_first_not_of(" \t\r");
-        if (begin == std::string::npos)
+        std::string token = trim(line);
+        if (token.empty())
         {
-            return defaultN;
+            result = defaultN;
+            return true;
         }
-        std::size_t end = line.find_last_not_of(" \t\r");
-        std::string token = line.substr(begin, end - begin + 1);
 
-        std::istringstream iss(token);
         long long value = 0;
-        char extra = 0;
-        if ((iss >> value) && !(iss >> extra) && value > 0 &&
+        if (parseInteger(token, value) && value > 0 &&
             value <= std::numeric_limits<int>::max())
         {
-            return (int)value;
+            result = (int)value;
+            return true;
         }
         std::cout << "请输入正整数（直接回车使用默认 10）\n";
     }
@@ -111,7 +207,7 @@ int readTopN()
 // 把全部词频写到文件里，一行一个
 bool saveToFile(const WordStat& stat, const std::string& fileName)
 {
-    std::ofstream out(fileName.c_str());
+    std::ofstream out(fileName.c_str(), std::ios::out | std::ios::trunc);
     if (!out.is_open())
     {
         return false;
@@ -121,8 +217,13 @@ bool saveToFile(const WordStat& stat, const std::string& fileName)
     {
         out << stat[i].word << '\t' << stat[i].count << '\n';
     }
+    out.flush();
+    if (!out.good())
+    {
+        return false;
+    }
     out.close();
-    return true;
+    return !out.fail();
 }
 
 void printInfo(const WordStat& stat, const TextReader& reader)
@@ -146,8 +247,7 @@ int main()
     std::cout << "英文文本词频统计\n";
     std::cout << "================\n";
 
-    int choice = -1;
-    while (choice != 0)
+    for (;;)
     {
         std::cout << '\n';
         std::cout << "1 读入文本文件\n";
@@ -159,16 +259,28 @@ int main()
         std::cout << "7 统计信息\n";
         std::cout << "0 退出\n";
         std::cout << "请选择: ";
-        std::cin >> choice;
 
-        if (std::cin.fail())
+        std::string line;
+        if (!std::getline(std::cin, line))
         {
-            std::cin.clear();
-            std::cin.ignore(1024, '\n');
+            std::cout << '\n';
+            break;
+        }
+
+        long long parsedChoice = 0;
+        if (!parseInteger(line, parsedChoice))
+        {
             std::cout << "输入的不是数字\n";
             continue;
         }
-        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+
+        if (parsedChoice < 0 || parsedChoice > 7)
+        {
+            std::cout << "没有这个选项\n";
+            continue;
+        }
+
+        int choice = (int)parsedChoice;
 
         if (choice == 0)
         {
@@ -179,7 +291,17 @@ int main()
         {
             std::cout << "文件名: ";
             std::string fileName;
-            std::cin >> fileName;
+            if (!std::getline(std::cin, fileName))
+            {
+                std::cout << '\n';
+                break;
+            }
+            fileName = trim(fileName);
+            if (fileName.empty())
+            {
+                std::cout << "文件名是空的，没有读文件\n";
+                continue;
+            }
 
             if (!reader.open(fileName))
             {
@@ -223,9 +345,7 @@ int main()
             loaded = true;
 
             Sorter::resetCompareCount();
-            std::vector<WordItem> temp = stat.getItems();
-            Sorter::sortByFreq(temp);
-            stat.editableItems() = temp;
+            stat.sortByFrequency();
 
             std::cout << "读完了，共 " << stat.distinctWords() << " 个不同的词，"
                       << "空的或者切不出词的行有 " << skipped << " 行\n";
@@ -235,6 +355,11 @@ int main()
             if (!loaded)
             {
                 std::cout << "还没有统计数据，先读一个文件\n";
+                continue;
+            }
+            if (sameFilePath(currentFile, "result.txt"))
+            {
+                std::cout << "result.txt 是当前输入文件，未写入，避免覆盖原文\n";
                 continue;
             }
             if (saveToFile(stat, "result.txt"))
@@ -253,7 +378,13 @@ int main()
                 std::cout << "还没有统计数据，先读一个文件\n";
                 continue;
             }
-            printTopWords(stat, readTopN());
+            int n = 0;
+            if (!readTopN(n))
+            {
+                std::cout << '\n';
+                break;
+            }
+            printTopWords(stat, n);
         }
         else if (choice == 4)
         {
@@ -264,8 +395,19 @@ int main()
             }
             std::cout << "要查的词: ";
             std::string word;
-            std::cin >> word;
-            std::cout << word << " 出现了 " << stat[word] << " 次\n";
+            if (!std::getline(std::cin, word))
+            {
+                std::cout << '\n';
+                break;
+            }
+            word = trim(word);
+            if (word.empty())
+            {
+                std::cout << "没有输入查询词\n";
+                continue;
+            }
+            std::string normalized = normalizeQuery(word);
+            std::cout << word << " 出现了 " << stat[normalized] << " 次\n";
         }
         else if (choice == 5)
         {
@@ -276,7 +418,12 @@ int main()
             }
             std::vector<WordItem> temp = stat.getItems();
             Sorter::sortByWord(temp);
-            int n = readTopN();
+            int n = 0;
+            if (!readTopN(n))
+            {
+                std::cout << '\n';
+                break;
+            }
             if (n > (int)temp.size())
             {
                 n = (int)temp.size();
@@ -298,7 +445,13 @@ int main()
                 std::cout << "还没有统计数据，先读一个文件\n";
                 continue;
             }
-            drawBarChart(stat, readTopN());
+            int n = 0;
+            if (!readTopN(n))
+            {
+                std::cout << '\n';
+                break;
+            }
+            drawBarChart(stat, n);
         }
         else if (choice == 7)
         {

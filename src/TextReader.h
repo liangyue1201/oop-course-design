@@ -21,7 +21,8 @@ public:
     bool readLine(std::string& line);
 
     // 把一行切成单词，追加到 words 后面
-    void splitLine(const std::string& line, std::vector<std::string>& words);
+    // [AI辅助] 用途：补充 const，明确该函数不修改对象状态。
+    void splitLine(const std::string& line, std::vector<std::string>& words) const;
 
     // 切出来之后再验一遍，不合规的返回空串表示丢掉
     static std::string filterWord(const std::string& raw);

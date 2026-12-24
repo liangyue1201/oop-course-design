@@ -37,7 +37,9 @@ public:
     int size() const { return (int)m_items.size(); }
     const std::vector<WordItem>& getItems() const { return m_items; }
 
-    std::vector<WordItem>& editableItems() { return m_items; }
+    // [AI辅助] 用途：移除可变数组接口，只保留这个受控入口。
+    // 只调整统计结果内部的顺序，不把可变引用交给外部。
+    void sortByFrequency();
 
     // 三项统计
     int totalWords() const { return m_totalWords; }

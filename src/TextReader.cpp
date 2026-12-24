@@ -70,7 +70,8 @@ bool TextReader::readLine(std::string& line)
     return true;
 }
 
-void TextReader::splitLine(const std::string& line, std::vector<std::string>& words)
+// [AI辅助] 用途：补充 const，与头文件保持一致。
+void TextReader::splitLine(const std::string& line, std::vector<std::string>& words) const
 {
     std::string current;
     current.reserve(32);
